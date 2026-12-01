@@ -68,6 +68,20 @@ final class LiveCaptionsEffectTests: XCTestCase {
         XCTAssertEqual(nothing, picture, "nothing said, nothing written")
     }
 
+    func testWordsClearedByAPauseDoNotComeBackWithNewOnes() {
+        let listener = FakeCaptions()
+        let before = HeardPhrase(words: "Something said long ago", began: clock.addingTimeInterval(-20), ended: clock.addingTimeInterval(-10))
+        let after = HeardPhrase(words: "Hi", began: clock.addingTimeInterval(-1), ended: clock)
+        listener.heard = HeardSpeech(phrases: [before, after])
+        let effect = LiveCaptionsEffect(canvas: canvas, listener: listener, now: { self.clock })
+        effect.hear(microphone)
+        let (_, justNew) = captions(FakeCaptions(), saying: "Hi", secondsAgo: 0)
+        XCTAssertEqual(
+            whiteCount(effect.apply(to: picture, time: 0), rows: 0...179), whiteCount(justNew, rows: 0...179),
+            "only what was said since the pause"
+        )
+    }
+
     func testOnlyTheLastLinesShowAndOlderOnesStackAbove() {
         let long = Array(repeating: "and so on", count: 40).joined(separator: " ")
         let (_, two) = captions(FakeCaptions(), saying: long, secondsAgo: 0)

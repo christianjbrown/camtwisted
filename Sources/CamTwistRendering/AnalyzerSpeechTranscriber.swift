@@ -78,8 +78,8 @@ public final class AnalyzerSpeechTranscriber: SpeechTranscribing {
             for try await result in module.results {
                 let text = String(result.text.characters)
                 lock.withLock {
-                    tail.take(text, isFinal: result.isFinal)
-                    latest = HeardSpeech(words: tail.words, when: now())
+                    tail.take(text, isFinal: result.isFinal, at: now())
+                    latest = tail.speech
                 }
             }
         } catch {
