@@ -20,7 +20,8 @@ protocol HearsSourcesAbove: AnyObject {
 /// What is said in the sources above it, written along the bottom of the
 /// picture as it is said, like subtitles. Each source is heard as loud as
 /// it is in the mix, so one turned right down is left out. Only the last
-/// few lines show, and they clear a few seconds after the talking stops.
+/// few lines show, and they clear a few seconds after the talking stops,
+/// for good: talking again starts the captions afresh.
 public final class LiveCaptionsEffect: ImageEffect, SamplePreviewing, HearsSourcesAbove {
     public static let name = "Live Captions"
     public static let fontKey = EffectParameterKey.fontName
@@ -125,8 +126,9 @@ public final class LiveCaptionsEffect: ImageEffect, SamplePreviewing, HearsSourc
         }
         guard let joined else { return "" }
         let heard = listener.heard(from: joined)
+        let linger = Self.linger.value(in: values)
         let quietFor = now().timeIntervalSince(heard.when)
-        return quietFor <= Self.linger.value(in: values) ? heard.words : ""
+        return quietFor <= linger ? heard.words(sincePauseLongerThan: linger) : ""
     }
 
     /// The text broken into lines that each fit the width, in order.

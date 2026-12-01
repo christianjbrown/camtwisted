@@ -188,32 +188,57 @@ final class MixedCaptionSessionTests: XCTestCase {
 }
 
 final class TranscriptTailTests: XCTestCase {
+    private let clock = Date(timeIntervalSinceReferenceDate: 1000)
+
+    private func at(_ seconds: TimeInterval) -> Date { clock.addingTimeInterval(seconds) }
+
     func testSettledWordsAreFollowedByTheOnesStillBeingWorkedOut() {
         var tail = TranscriptTail()
-        XCTAssertEqual(tail.words, "")
-        tail.take("Good evening", isFinal: false)
-        XCTAssertEqual(tail.words, "Good evening")
-        tail.take("Good evening and welcome.", isFinal: true)
-        tail.take(" Tonight we ", isFinal: false)
-        XCTAssertEqual(tail.words, "Good evening and welcome. Tonight we")
-        tail.take("Tonight we are live.", isFinal: true)
-        XCTAssertEqual(tail.words, "Good evening and welcome. Tonight we are live.")
-        tail.take("", isFinal: false)
-        XCTAssertEqual(tail.words, "Good evening and welcome. Tonight we are live.")
+        XCTAssertEqual(tail.speech, .nothing)
+        tail.take("Good evening", isFinal: false, at: at(0))
+        XCTAssertEqual(tail.speech.words, "Good evening")
+        tail.take("Good evening and welcome.", isFinal: true, at: at(1))
+        tail.take(" Tonight we ", isFinal: false, at: at(2))
+        XCTAssertEqual(tail.speech.words, "Good evening and welcome. Tonight we")
+        tail.take("Tonight we are live.", isFinal: true, at: at(3))
+        XCTAssertEqual(tail.speech.words, "Good evening and welcome. Tonight we are live.")
+        tail.take("", isFinal: false, at: at(4))
+        tail.take("", isFinal: true, at: at(4))
+        XCTAssertEqual(tail.speech.words, "Good evening and welcome. Tonight we are live.")
+        XCTAssertEqual(
+            tail.speech.phrases,
+            [
+                HeardPhrase(words: "Good evening and welcome.", began: at(0), ended: at(1)),
+                HeardPhrase(words: "Tonight we are live.", began: at(2), ended: at(3)),
+            ],
+            "each phrase begins with its first result"
+        )
+        XCTAssertEqual(tail.speech.when, at(3))
+    }
+
+    func testOnlyWhatWasSaidSinceTheLastLongPauseIsKeptForCaptions() {
+        var tail = TranscriptTail()
+        tail.take("Before the break.", isFinal: true, at: at(0))
+        tail.take("Still before.", isFinal: true, at: at(2))
+        tail.take("After", isFinal: false, at: at(10))
+        XCTAssertEqual(tail.speech.words(sincePauseLongerThan: 4), "After")
+        XCTAssertEqual(tail.speech.words(sincePauseLongerThan: 8), "Before the break. Still before. After", "a short pause keeps them")
+        XCTAssertEqual(HeardSpeech.nothing.words(sincePauseLongerThan: 4), "")
+        XCTAssertEqual(HeardSpeech.nothing.when, .distantPast)
     }
 
     func testOnlyTheEndIsKeptAndNoWordIsCutInHalf() {
         var tail = TranscriptTail()
         for index in 0..<200 {
-            tail.take("word\(index)", isFinal: true)
+            tail.take("word\(index)", isFinal: true, at: at(TimeInterval(index)))
         }
-        XCTAssertLessThanOrEqual(tail.words.count, TranscriptTail.keptCharacters)
-        XCTAssertTrue(tail.words.hasSuffix("word199"))
-        XCTAssertTrue(tail.words.hasPrefix("word"), "it starts at a whole word")
+        XCTAssertLessThanOrEqual(tail.speech.words.count, TranscriptTail.keptCharacters)
+        XCTAssertTrue(tail.speech.words.hasSuffix("word199"))
+        XCTAssertTrue(tail.speech.words.hasPrefix("word"), "it starts at a whole word")
 
         var unbroken = TranscriptTail()
-        unbroken.take(String(repeating: "a", count: TranscriptTail.keptCharacters + 10), isFinal: false)
-        XCTAssertEqual(unbroken.words.count, TranscriptTail.keptCharacters, "with no space to start at, just the end")
+        unbroken.take(String(repeating: "a", count: TranscriptTail.keptCharacters + 10), isFinal: false, at: at(0))
+        XCTAssertEqual(unbroken.speech.words.count, TranscriptTail.keptCharacters, "with no space to start at, just the end")
         XCTAssertEqual(TranscriptTail(), TranscriptTail())
     }
 }

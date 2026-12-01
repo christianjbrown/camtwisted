@@ -1,18 +1,38 @@
 import CamTwistCore
 import Foundation
 
-/// What has been said lately, and when the words last changed.
+/// What has been said lately, phrase by phrase.
 public struct HeardSpeech: Equatable, Sendable {
-    public var words: String
-    public var when: Date
+    public let phrases: [HeardPhrase]
 
+    public init(phrases: [HeardPhrase]) {
+        self.phrases = phrases
+    }
+
+    /// Words heard all at once, as one phrase.
     public init(words: String, when: Date) {
-        self.words = words
-        self.when = when
+        self.init(phrases: [HeardPhrase(words: words, began: when, ended: when)])
     }
 
     /// Before anything has been said.
-    public static let nothing = HeardSpeech(words: "", when: .distantPast)
+    public static let nothing = HeardSpeech(phrases: [])
+
+    /// When the words last changed.
+    public var when: Date { phrases.last?.ended ?? .distantPast }
+
+    /// Everything heard lately.
+    public var words: String { TranscriptText.joined(phrases) }
+
+    /// Only what has been said since the last pause longer than a gap, so
+    /// words that were cleared by a pause do not come back with new ones.
+    public func words(sincePauseLongerThan gap: TimeInterval) -> String {
+        var recent: [HeardPhrase] = []
+        for phrase in phrases.reversed() {
+            if let next = recent.first, next.began.timeIntervalSince(phrase.ended) > gap { break }
+            recent.insert(phrase, at: 0)
+        }
+        return TranscriptText.joined(recent)
+    }
 }
 
 /// Turns sound it is sent into words, on this Mac.

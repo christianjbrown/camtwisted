@@ -113,7 +113,8 @@ A few favourites:
   they are said. Put it under a Microphone and it writes down you; put it under a video and
   it subtitles the video. Each source counts as loud as it is in the mix, so one turned right
   down is left out. Add it with nothing heard above it (your Mac's own camera has no
-  microphone of its own) and a Microphone comes along, just above it. Pick the font (Open Sans to start), colour, size and shadow.
+  microphone of its own) and a Microphone comes along, just above it. Once you pause long
+  enough for the words to clear, talking again starts the captions afresh. Pick the font (Open Sans to start), colour, size and shadow.
   It all happens on your Mac: nothing said goes anywhere. 💬
 - **Stop Motion** and **Slow Motion**, for a jerky claymation look or a dreamy replay.
 - **Black and White, Sepia, Charcoal sketch, Comic Book, Thermal** and other looks.
