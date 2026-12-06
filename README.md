@@ -5,6 +5,9 @@ Then send it to your calls, a live stream or the telly. 📺
 
 Inspired by CamTwist, a Mac app from the 2000s.
 
+**[⬇️ Download CamTwisted](https://github.com/christianjbrown/camtwisted/releases/latest/download/CamTwisted.zip)** for macOS 14 or newer. It is signed, notarised and free,
+with the virtual camera and the virtual microphone both inside.
+
 ![The CamTwisted window: the picture on the left, your scenes on the right](docs/images/main-window.png)
 
 **In one sentence:** you build a picture out of cameras, screens, videos, text and effects,
@@ -26,9 +29,8 @@ and CamTwisted hands it to Zoom, Meet, Teams, a live stream or a TV as if it wer
 
 ## Getting set up 🚀
 
-Download the newest `CamTwisted` zip from the
-[releases page](https://github.com/christianjbrown/camtwisted/releases), unzip it and drag
-**CamTwisted** into your Applications folder. (Rather build it? See
+[Download CamTwisted](https://github.com/christianjbrown/camtwisted/releases/latest/download/CamTwisted.zip), unzip it and drag **CamTwisted** into your
+Applications folder. (Rather build it? See
 [Building it yourself](#building-it-yourself).) After that it is three steps.
 
 1. **Open CamTwisted.** It starts on one scene with your best camera in it. Allow the camera
@@ -44,6 +46,10 @@ Download the newest `CamTwisted` zip from the
 Want sound too? Switch on **Virtual microphone** on the Output tab, click **Install
 microphone**, type your Mac's password once, and pick **CamTwisted Virtual Microphone
 output** as the microphone in your call.
+
+Got CamTwisted from the Mac App Store? 🎙️ The store does not let an app install a
+microphone, so [download CamTwisted](https://github.com/christianjbrown/camtwisted/releases/latest/download/CamTwisted.zip) from here, install the microphone from it, and the
+store version finds it and uses it too.
 
 ## The window at a glance 👀
 
@@ -426,11 +432,12 @@ it, made for exactly that.
 the App Sandbox, which the store requires, so it remembers the files you choose and saves
 snapshots and recordings to Movies unless you pick somewhere else. And it leaves out the
 virtual microphone, which the store does not allow inside an app: the Output tab links to
-the add-on instead, at the address in `MICROPHONE_ADDON_URL`.
+the add-on instead, at the address in `MICROPHONE_ADDON_URL`: the latest release, where the
+zip and the steps are.
 
 ### The download build
 
-`tools/release-build.sh notarise` makes the zip that goes on the releases page: the whole app,
+`tools/release-build.sh notarise` makes `CamTwisted.zip` for the releases page: the whole app,
 virtual microphone included, signed with a Developer ID and notarised by Apple so it opens
 without a fuss. Without `notarise` it stops at the signed app. It is also where the store
 build's microphone link leads: install the microphone from this one and the store version

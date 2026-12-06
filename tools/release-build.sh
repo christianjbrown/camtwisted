@@ -61,6 +61,8 @@ write_options upload
 export_archive "build/ReleaseUpload"
 echo "Sent to be notarised, waiting for Apple"
 
+# An app left from an earlier run would be zipped in place of this one.
+rm -rf "$NOTARISED_DIR"
 tries=0
 until [ -d "$NOTARISED_DIR/$APP_NAME" ]; do
     tries=$((tries + 1))
@@ -71,8 +73,9 @@ until [ -d "$NOTARISED_DIR/$APP_NAME" ]; do
 done
 
 xcrun stapler validate "$NOTARISED_DIR/$APP_NAME"
-VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$NOTARISED_DIR/$APP_NAME/Contents/Info.plist")
-ZIP="build/CamTwisted-$VERSION.zip"
+# One name for every version, so the download link on the latest release
+# never changes.
+ZIP="build/CamTwisted.zip"
 rm -f "$ZIP"
 ditto -c -k --keepParent "$NOTARISED_DIR/$APP_NAME" "$ZIP"
 echo "Made $ZIP"
