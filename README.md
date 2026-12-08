@@ -10,10 +10,7 @@ with the virtual camera and the virtual microphone both inside.
 
 Rather have the store look after updates? 🍎 It is on the Mac App Store too:
 
-<a href="https://apps.apple.com/app/camtwisted/id6838338545"><picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-app-store-badge-white.svg">
-  <img src="docs/images/mac-app-store-badge-black.svg" alt="Download on the Mac App Store" height="40">
-</picture></a>
+<a href="https://apps.apple.com/app/camtwisted/id6838338545"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-app-store-badge-white.svg"><img src="docs/images/mac-app-store-badge-black.svg" alt="Download on the Mac App Store" height="40"></picture></a>
 
 ![The CamTwisted window: the picture on the left, your scenes on the right](docs/images/main-window.png)
 
