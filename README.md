@@ -8,6 +8,13 @@ Inspired by CamTwist, a Mac app from the 2000s.
 **[⬇️ Download CamTwisted](https://github.com/christianjbrown/camtwisted/releases/latest/download/CamTwisted.zip)** for macOS 14 or newer. It is signed, notarised and free,
 with the virtual camera and the virtual microphone both inside.
 
+Rather have the store look after updates? 🍎 It is on the Mac App Store too:
+
+<a href="https://apps.apple.com/app/camtwisted/id6838338545"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/mac-app-store-badge-white.svg">
+  <img src="docs/images/mac-app-store-badge-black.svg" alt="Download on the Mac App Store" height="40">
+</picture></a>
+
 ![The CamTwisted window: the picture on the left, your scenes on the right](docs/images/main-window.png)
 
 **In one sentence:** you build a picture out of cameras, screens, videos, text and effects,
@@ -47,7 +54,7 @@ Want sound too? Switch on **Virtual microphone** on the Output tab, click **Inst
 microphone**, type your Mac's password once, and pick **CamTwisted Virtual Microphone
 output** as the microphone in your call.
 
-Got CamTwisted from the Mac App Store? 🎙️ The store does not let an app install a
+Got CamTwisted from the [Mac App Store](https://apps.apple.com/app/camtwisted/id6838338545)? 🎙️ The store does not let an app install a
 microphone, so [download CamTwisted](https://github.com/christianjbrown/camtwisted/releases/latest/download/CamTwisted.zip) from here, install the microphone from it, and the
 store version finds it and uses it too.
 
