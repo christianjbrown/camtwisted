@@ -129,7 +129,11 @@ final class SetupDocumentsTests: XCTestCase {
     private let state = FakeState()
     private let filing = FakeSetupFiling()
     private let windows = FakeWindows()
-    private lazy var documents = SetupDocuments(state: state, filing: filing, windows: windows, coder: SetupDocumentCoder())
+    private lazy var documents = SetupDocuments(
+        state: state, filing: filing, windows: windows, coder: SetupDocumentCoder(),
+        wording: FailureWording(failures: failureLog)
+    )
+    private let failureLog = FakeFailureLog()
     private let url = URL(fileURLWithPath: "/setups/show.camtwisted")
 
     func testASetupWithNoScenesIsRefusedAndChangesNothing() throws {
@@ -159,6 +163,13 @@ final class SetupDocumentsTests: XCTestCase {
         filing.files[url] = Data("hello".utf8)
         documents.open(url)
         XCTAssertEqual(state.setupProblem, "That file is not a CamTwisted setup.")
+    }
+
+    func testASaveThatFailsIsToldPlainlyAndLogged() {
+        filing.fails = true
+        documents.save(to: url)
+        XCTAssertEqual(state.setupProblem, SetupDocuments.saveFailure)
+        XCTAssertEqual(failureLog.all, ["Refusal()"])
     }
 
     func testStartingNewTakesAFreshSceneAndTheUsualWindow() {
@@ -239,7 +250,8 @@ final class SetupDocumentsTests: XCTestCase {
     func testACopyThatCannotBeOpenedChangesNothing() {
         state.documentURL = URL(fileURLWithPath: "/setups/mine.camtwisted")
         documents.openCopy(of: url)
-        XCTAssertNotNil(state.setupProblem)
+        XCTAssertEqual(state.setupProblem, SetupDocuments.openFailure)
+        XCTAssertEqual(failureLog.all, ["Refusal()"])
         XCTAssertEqual(state.documentURL, URL(fileURLWithPath: "/setups/mine.camtwisted"))
     }
 }

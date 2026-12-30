@@ -8,11 +8,11 @@ import XCTest
 private final class FakeServer: StreamServing {
     var port: Int?
     var handler: ((HTTPRequest) -> StreamReply)?
-    var onFailure: ((String) -> Void)?
+    var onFailure: ((Error?) -> Void)?
     var stops = 0
     var broadcasts: [Data] = []
 
-    func start(port: Int, handler: @escaping (HTTPRequest) -> StreamReply, onFailure: @escaping (String) -> Void) {
+    func start(port: Int, handler: @escaping (HTTPRequest) -> StreamReply, onFailure: @escaping (Error?) -> Void) {
         self.port = port
         self.handler = handler
         self.onFailure = onFailure
@@ -58,6 +58,8 @@ final class WebStreamOutputTests: XCTestCase {
     private lazy var output = make(.hls)
     private lazy var movie = make(.movie)
 
+    private let failureLog = FakeFailureLog()
+
     private func make(_ kind: WebStreamKind) -> WebStreamOutput {
         WebStreamOutput(
             kind: kind, title: "Camera", canvas: CGSize(width: 1280, height: 720), framesPerSecond: 30,
@@ -68,7 +70,8 @@ final class WebStreamOutputTests: XCTestCase {
                 return encoder
             },
             clock: { [unowned self] in self.now },
-            today: { [unowned self] in Date(timeIntervalSince1970: 1_800_000_000 + self.now) }
+            today: { [unowned self] in Date(timeIntervalSince1970: 1_800_000_000 + self.now) },
+            failures: failureLog
         )
     }
 
@@ -257,8 +260,11 @@ final class WebStreamOutputTests: XCTestCase {
     func testAFailureToListenIsReported() {
         output.apply(WebStreamSettings(isOn: true, port: 80), withSound: false)
         XCTAssertEqual(server.port, WebStreamSettings.portRange.lowerBound, "held to a port an app may use")
-        server.onFailure?("Address already in use")
-        XCTAssertEqual(output.status, .failed("Address already in use"))
+        server.onFailure?(CocoaError(.fileNoSuchFile))
+        XCTAssertEqual(output.status, .failed(WebStreamOutput.portNotOpened))
+        XCTAssertEqual(failureLog.all.count, 1)
+        server.onFailure?(nil)
+        XCTAssertEqual(output.status, .failed(WebStreamOutput.portNotOpened))
     }
 
     func testAnOutputThatHasGoneAnswersNothing() {
@@ -271,7 +277,7 @@ final class WebStreamOutputTests: XCTestCase {
                 made.append(encoder)
                 return encoder
             },
-            clock: { 0 }, today: Date.init
+            clock: { 0 }, today: Date.init, failures: failureLog
         )
         gone?.apply(WebStreamSettings(isOn: true), withSound: false)
         gone?.send(makeBuffer())
@@ -280,7 +286,7 @@ final class WebStreamOutputTests: XCTestCase {
         XCTAssertEqual(reply.flatMap(body)?.status, HTTPResponse.notFound)
         made.first?.callbacks.initialization(Data([1]))
         made.first?.callbacks.segment(Data([2]), 1)
-        server.onFailure?("gone")
+        server.onFailure?(nil)
         XCTAssertEqual(server.broadcasts, [])
     }
 }
@@ -394,7 +400,8 @@ final class SegmentedEncoderTests: XCTestCase {
         let output = WebStreamOutput(
             kind: .hls, title: "Camera", canvas: CGSize(width: 1280, height: 720), framesPerSecond: 30,
             piecesKept: Pacing.usual.streamPiecesKept, longestWaitForSound: Pacing.usual.longestWaitForSound,
-            largestRequest: Pacing.usual.webLargestRequest, queues: DispatchQueues(), clocks: .system
+            largestRequest: Pacing.usual.webLargestRequest, queues: DispatchQueues(), clocks: .system,
+            failures: FakeFailureLog()
         )
         var settings = WebStreamSettings(isOn: true, port: port)
         // Small and with short pieces, so the test is quick. The frames fed

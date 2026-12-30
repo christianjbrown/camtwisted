@@ -201,7 +201,8 @@ final class RTMPSessionTests: XCTestCase {
             .string("onStatus"), .number(0), .null,
             .object([AMF0Property("level", .string("error")), AMF0Property("code", .string("NetStream.Publish.BadName"))]),
         ]))
-        XCTAssertEqual(badKey.state, .failed("NetStream.Publish.BadName"))
+        XCTAssertEqual(badKey.state, .failed("The server did not accept the stream key, or that stream is already live"))
+        XCTAssertEqual(badKey.refusal, "NetStream.Publish.BadName")
 
         var nameless = connected().session
         _ = nameless.received(serverCommand([

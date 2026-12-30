@@ -147,12 +147,15 @@ public struct RFBSession: Sendable {
 
     private enum Problem {
         static let notVNC = "That is not a VNC server."
+        static let refused = "The server turned the connection down."
         static let noWayIn = "The server offers no way of signing in that this app knows."
         static let wrongPassword = "The password was not accepted."
         static let confused = "The server sent something that made no sense."
     }
 
     public private(set) var state = State.connecting
+    /// The server's own reason for refusing, for the log and never the screen.
+    public private(set) var serverRefusal: String?
     /// The server's screen. It has no size until the server has said what its is.
     public private(set) var framebuffer = RFBFramebuffer(width: 0, height: 0)
     /// How many whole updates of the screen have been taken in.
@@ -255,12 +258,14 @@ public struct RFBSession: Sendable {
         return [Data([Wire.sharedScreen])]
     }
 
-    /// The server's own words for why it will not go on.
+    /// The server says why it will not go on. Its words are kept for the
+    /// log; the failure is told in the app's own.
     private mutating func takeFailureReason() -> [Data]? {
         guard let header = peek(MemoryLayout<UInt32>.size) else { return nil }
         let length = Self.number(header)
         guard let message = take(MemoryLayout<UInt32>.size + length)?.dropFirst(MemoryLayout<UInt32>.size) else { return nil }
-        return fail(String(decoding: message, as: UTF8.self))
+        serverRefusal = String(decoding: message, as: UTF8.self)
+        return fail(Problem.refused)
     }
 
     private mutating func takeServerInit() -> [Data]? {

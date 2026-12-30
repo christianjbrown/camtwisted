@@ -30,10 +30,13 @@ public final class VNCSource: FrameSource {
     private var drawnUpdate = 0
     private var isWanted = false
 
+    private let failures: FailureLogging
+
     public init(
         settings: VNCSettings, passwords: PasswordKeeping, retryDelay: TimeInterval, largestRead: Int,
-        queue: DispatchQueue
+        queue: DispatchQueue, failures: FailureLogging
     ) {
+        self.failures = failures
         self.queue = queue
         self.settings = settings
         self.passwords = passwords
@@ -114,6 +117,7 @@ public final class VNCSource: FrameSource {
 
     /// The connection has gone: the last picture stays up, and it is tried again shortly.
     private func lost(_ reason: String) {
+        failures.log(session.serverRefusal ?? reason)
         connection?.cancel()
         connection = nil
         queue.asyncAfter(deadline: .now() + self.retryDelay) { [weak self] in self?.connect() }
@@ -126,7 +130,13 @@ public struct VNCSourceProvider: SourceProvider {
     private let largestRead: Int
     private let queues: QueueMaking
 
-    public init(passwords: PasswordKeeping, retryDelay: TimeInterval, largestRead: Int, queues: QueueMaking) {
+    private let failures: FailureLogging
+
+    public init(
+        passwords: PasswordKeeping, retryDelay: TimeInterval, largestRead: Int, queues: QueueMaking,
+        failures: FailureLogging
+    ) {
+        self.failures = failures
         self.passwords = passwords
         self.queues = queues
         self.retryDelay = retryDelay
@@ -137,7 +147,7 @@ public struct VNCSourceProvider: SourceProvider {
         guard case .vnc(let settings) = spec else { return nil }
         return VNCSource(
             settings: settings, passwords: passwords, retryDelay: retryDelay, largestRead: largestRead,
-            queue: queues.makeQueue(label: VNCSource.queueLabel, qos: .default)
+            queue: queues.makeQueue(label: VNCSource.queueLabel, qos: .default), failures: failures
         )
     }
 }

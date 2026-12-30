@@ -29,7 +29,7 @@ struct SetupDocument: Codable, Equatable {
 }
 
 /// Why a setup file was not opened.
-enum SetupFileError: Error, Equatable, LocalizedError {
+enum SetupFileError: Error, Equatable, PlainLanguageError {
     case notASetup
     case newerVersion
     case noScenes

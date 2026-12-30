@@ -25,17 +25,20 @@ extension AppAssembly {
                 kind: .hls, title: CameraContract.deviceName, canvas: CameraContract.size,
                 framesPerSecond: framesPerSecond,
                 piecesKept: pacing.streamPiecesKept, longestWaitForSound: pacing.longestWaitForSound,
-                largestRequest: pacing.webLargestRequest, queues: queues, clocks: clocks
+                largestRequest: pacing.webLargestRequest, queues: queues, clocks: clocks,
+                failures: basics.failures
             )
             webMovie = WebStreamOutput(
                 kind: .movie, title: CameraContract.deviceName, canvas: CameraContract.size,
                 framesPerSecond: framesPerSecond,
                 piecesKept: pacing.streamPiecesKept, longestWaitForSound: pacing.longestWaitForSound,
-                largestRequest: pacing.webLargestRequest, queues: queues, clocks: clocks
+                largestRequest: pacing.webLargestRequest, queues: queues, clocks: clocks,
+                failures: basics.failures
             )
             rtmp = RTMPOutput(
                 canvas: CameraContract.size, framesPerSecond: framesPerSecond, chunkSize: pacing.streamChunkSize,
-                largestRead: pacing.streamLargestRead, queues: queues, clocks: clocks
+                largestRead: pacing.streamLargestRead, queues: queues, clocks: clocks,
+                failures: basics.failures
             )
             cameraSink = VirtualCameraSink(reconnectInterval: pacing.cameraReconnectInterval, clock: clocks.uptime)
             microphoneSink = VirtualMicrophoneSink(
@@ -55,13 +58,14 @@ extension AppAssembly {
         /// Those that hear the mix.
         var soundSinks: [SoundSink] { [webStream, webMovie, rtmp, microphoneSink, recorder] }
 
-        func parts(airPlay: AirPlayOutput, cast: CastOutput) -> OutputParts {
+        func parts(airPlay: AirPlayOutput, cast: CastOutput, failures: FailureLogging) -> OutputParts {
             OutputParts(
                 installer: CameraExtensionInstaller(
                     extensionIdentifier: Bundle.main.object(
                         forInfoDictionaryKey: CameraExtensionInstaller.bundleIdentifierInfoKey
                     ) as? String ?? "",
-                    requests: SystemExtensionRequests()
+                    requests: SystemExtensionRequests(),
+                    wording: FailureWording(failures: failures)
                 ),
                 cameraConnection: cameraSink,
                 processes: RunningProcesses(),

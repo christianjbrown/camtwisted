@@ -182,10 +182,17 @@ public struct RTMPSession {
 
     private static let chunkSizeBytes = 4
     private static let refused = "The server refused the stream"
+    /// The server's codes worth telling apart, and what each means. Any
+    /// other is told as a plain refusal.
+    private static let knownRefusals = [
+        "NetStream.Publish.BadName": "The server did not accept the stream key, or that stream is already live"
+    ]
     private static let bitsPerKilobit = 1000.0
     private static let millisecondsPerSecond = 1000.0
 
     public private(set) var state = RTMPState.idle
+    /// The server's own word for why it refused, for the log and never the screen.
+    public private(set) var refusal: String?
     private let target: RTMPTarget
     private let details: RTMPVideoDetails
     private let sound: SoundFormat?
@@ -319,6 +326,7 @@ public struct RTMPSession {
         case (Command.status, _):
             return status(values.last)
         case (Command.error, _):
+            refusal = Command.error
             state = .failed(Self.refused)
             return Data()
         default:
@@ -339,7 +347,8 @@ public struct RTMPSession {
             return metadata()
         }
         if text(Command.statusLevel) == Command.errorLevel {
-            state = .failed(code ?? Self.refused)
+            refusal = code ?? Command.error
+            state = .failed(code.flatMap { Self.knownRefusals[$0] } ?? Self.refused)
         }
         return Data()
     }

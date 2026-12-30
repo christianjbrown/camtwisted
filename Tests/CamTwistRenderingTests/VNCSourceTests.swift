@@ -81,7 +81,7 @@ final class VNCSourceTests: XCTestCase {
 
         let source = VNCSource(settings: VNCSettings(address: "127.0.0.1:\(port)"), passwords: NoPasswords(),
             retryDelay: Pacing.usual.remoteScreenRetryDelay, largestRead: Pacing.usual.remoteScreenLargestRead,
-            queue: DispatchQueue(label: VNCSource.queueLabel)
+            queue: DispatchQueue(label: VNCSource.queueLabel), failures: FakeFailureLog()
         )
         XCTAssertTrue(source.update(to: .vnc(VNCSettings(address: "127.0.0.1:\(port)"))))
         XCTAssertFalse(source.update(to: .vnc(VNCSettings(address: "elsewhere"))))
@@ -104,11 +104,11 @@ final class VNCSourceTests: XCTestCase {
 
         XCTAssertNil(VNCSourceProvider(
             passwords: NoPasswords(), retryDelay: Pacing.usual.remoteScreenRetryDelay,
-            largestRead: Pacing.usual.remoteScreenLargestRead, queues: DispatchQueues()
+            largestRead: Pacing.usual.remoteScreenLargestRead, queues: DispatchQueues(), failures: FakeFailureLog()
         ).makeSource(for: .colorBars))
         XCTAssertNotNil(VNCSourceProvider(
             passwords: NoPasswords(), retryDelay: Pacing.usual.remoteScreenRetryDelay,
-            largestRead: Pacing.usual.remoteScreenLargestRead, queues: DispatchQueues()
+            largestRead: Pacing.usual.remoteScreenLargestRead, queues: DispatchQueues(), failures: FakeFailureLog()
         ).makeSource(for: .vnc(VNCSettings())))
     }
 }

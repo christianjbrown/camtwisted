@@ -20,12 +20,14 @@ extension AppAssembly {
                 microphoneAccess: CaptureMicrophoneAccess()
             ),
             microphone: outputs.microphoneSink,
-            microphoneInstaller: microphoneInstaller(queue: basics.work)
+            microphoneInstaller: microphoneInstaller(
+                queue: basics.work, wording: FailureWording(failures: basics.failures)
+            )
         )
     }
 
     /// The store build may not install the microphone's driver itself.
-    private static func microphoneInstaller(queue: WorkQueueing) -> MicrophoneInstalling {
+    private static func microphoneInstaller(queue: WorkQueueing, wording: FailureWording) -> MicrophoneInstalling {
         #if STORE
         AddOnMicrophoneInstaller(
             address: Bundle.main.object(forInfoDictionaryKey: AddOnMicrophoneInstaller.addressInfoKey) as? String,
@@ -34,7 +36,7 @@ extension AppAssembly {
         #else
         SystemMicrophoneInstaller(
             resources: Bundle.main.resourceURL, files: DiskFileChecker(), commands: ProcessCommandRunner(),
-            queue: queue
+            queue: queue, wording: wording
         )
         #endif
     }

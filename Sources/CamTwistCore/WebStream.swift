@@ -280,6 +280,8 @@ public struct HTTPResponse: Equatable, Sendable {
 
     public static let ok = 200
     public static let notFound = 404
+    /// What somebody who opens the wrong address reads.
+    static let nothingThere = "There is nothing at this address.\n"
 
     public let status: Int
     public let contentType: ContentType
@@ -295,7 +297,7 @@ public struct HTTPResponse: Equatable, Sendable {
     }
 
     public static var missing: HTTPResponse {
-        HTTPResponse(status: notFound, contentType: .text, body: Data("Not found\n".utf8))
+        HTTPResponse(status: notFound, contentType: .text, body: Data(Self.nothingThere.utf8))
     }
 
     /// The whole answer, headers then body, for a client that gets it in one go.

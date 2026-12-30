@@ -26,6 +26,8 @@ public final class RTMPOutput: FrameSink, SoundSink {
 
     private static let badAddress = "Enter a server address that starts rtmp:// or rtmps://, and a stream key"
     private static let millisecondsPerSecond = 1000.0
+    static let unreachable = "The connection to the server failed. Check the address and your network, then try again"
+    static let closed = "The server closed the connection"
 
     private let canvas: CGSize
     private let framesPerSecond: Int32
@@ -36,6 +38,8 @@ public final class RTMPOutput: FrameSink, SoundSink {
     private let state = Locked(State())
     /// How many bytes each chunk sent to the server holds.
     private let chunkSize: Int
+    private let failures: FailureLogging
+    private let wording: FailureWording
 
     /// - Parameters:
     ///   - canvas: the size the picture is drawn at, which gives the stream its shape.
@@ -43,8 +47,10 @@ public final class RTMPOutput: FrameSink, SoundSink {
     ///   - largestRead: the most bytes taken from the network in one go.
     ///   - queues: makes the queue each connection runs on.
     ///   - clocks: what frames are timed by.
+    ///   - failures: where the real reason for a failure goes.
     public convenience init(
-        canvas: CGSize, framesPerSecond: Int32, chunkSize: Int, largestRead: Int, queues: QueueMaking, clocks: Clocks
+        canvas: CGSize, framesPerSecond: Int32, chunkSize: Int, largestRead: Int, queues: QueueMaking, clocks: Clocks,
+        failures: FailureLogging
     ) {
         self.init(
             canvas: canvas, framesPerSecond: framesPerSecond,
@@ -56,6 +62,7 @@ public final class RTMPOutput: FrameSink, SoundSink {
             makeEncoder: { H264Encoder(size: $0, encoding: $1, output: $2) },
             makeSoundEncoder: { AACEncoder(format: $0) },
             clock: clocks.uptime,
+            failures: failures,
             chunkSize: chunkSize
         )
     }
@@ -67,6 +74,7 @@ public final class RTMPOutput: FrameSink, SoundSink {
         makeEncoder: @escaping (CGSize, StreamEncoding, @escaping (EncodedFrame) -> Void) -> FrameEncoding,
         makeSoundEncoder: @escaping (SoundFormat) -> SoundEncoding,
         clock: @escaping () -> Double,
+        failures: FailureLogging,
         chunkSize: Int = Pacing.usual.streamChunkSize
     ) {
         self.canvas = canvas
@@ -75,6 +83,8 @@ public final class RTMPOutput: FrameSink, SoundSink {
         self.makeEncoder = makeEncoder
         self.makeSoundEncoder = makeSoundEncoder
         self.clock = clock
+        self.failures = failures
+        self.wording = FailureWording(failures: failures)
         self.chunkSize = chunkSize
     }
 
@@ -197,18 +207,23 @@ public final class RTMPOutput: FrameSink, SoundSink {
     }
 
     private func received(_ data: Data) {
-        let job: (connection: StreamConnecting?, data: Data?) = state.update { current in
+        let job: (connection: StreamConnecting?, data: Data?, refusal: String?) = state.update { current in
+            let known = current.session?.refusal
             let reply = current.session?.received(data)
             // A failure already reported stands; otherwise the session's word is the status.
             if case .failed = current.status {} else {
                 current.status = current.session?.state ?? current.status
             }
-            return (current.connection, reply)
+            let refusal = current.session?.refusal
+            return (current.connection, reply, refusal == known ? nil : refusal)
         }
+        job.refusal.map { failures.log($0) }
         job.data.map { job.connection?.send($0) }
     }
 
-    private func failed(_ message: String) {
+    /// The line failed, or the server closed it with no error to give.
+    private func failed(_ error: Error?) {
+        let message = error.map { wording.sentence(for: $0, otherwise: Self.unreachable) } ?? Self.closed
         state.update { $0.status = .failed(message) }
     }
 
