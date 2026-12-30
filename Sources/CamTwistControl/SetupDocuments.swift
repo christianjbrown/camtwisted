@@ -32,8 +32,16 @@ public final class SetupDocuments: SetupOpening, ClosingSetups {
     private let filing: SetupFiling
     private let windows: WindowKeeping
     private let coder: SetupDocumentCoder
+    private let wording: FailureWording
 
-    init(state: SetupDocumentState, filing: SetupFiling, windows: WindowKeeping, coder: SetupDocumentCoder) {
+    static let openFailure = "That setup could not be opened. Check the file is still there, then try again."
+    static let saveFailure = "The setup could not be saved. Check you can write to that folder, then try again."
+
+    init(
+        state: SetupDocumentState, filing: SetupFiling, windows: WindowKeeping, coder: SetupDocumentCoder,
+        wording: FailureWording
+    ) {
+        self.wording = wording
         self.coder = coder
         self.state = state
         self.filing = filing
@@ -59,7 +67,7 @@ public final class SetupDocuments: SetupOpening, ClosingSetups {
     public func open(_ url: URL) {
         isApplying = true
         defer { isApplying = false }
-        attempt {
+        attempt(otherwise: Self.openFailure) {
             let document = try coder.decode(try filing.read(from: url))
             guard let scene = document.sceneToShow else { throw SetupFileError.noScenes }
             forgetWhatWasOpen()
@@ -86,7 +94,7 @@ public final class SetupDocuments: SetupOpening, ClosingSetups {
     }
 
     public func save(to url: URL) {
-        attempt {
+        attempt(otherwise: Self.saveFailure) {
             let document = SetupDocument(
                 studio: state.studio,
                 preferences: state.preferences,
@@ -149,12 +157,12 @@ public final class SetupDocuments: SetupOpening, ClosingSetups {
     }
 
     /// Runs a step and keeps the reason it failed, for the window to show.
-    private func attempt(_ step: () throws -> Void) {
+    private func attempt(otherwise: String, _ step: () throws -> Void) {
         do {
             state.setupProblem = nil
             try step()
         } catch {
-            state.setupProblem = error.localizedDescription
+            state.setupProblem = wording.sentence(for: error, otherwise: otherwise)
         }
     }
 }

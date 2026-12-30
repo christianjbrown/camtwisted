@@ -13,7 +13,7 @@ enum StreamReply {
 
 /// Listens for players on the local network.
 protocol StreamServing: AnyObject {
-    func start(port: Int, handler: @escaping (HTTPRequest) -> StreamReply, onFailure: @escaping (String) -> Void)
+    func start(port: Int, handler: @escaping (HTTPRequest) -> StreamReply, onFailure: @escaping (Error?) -> Void)
     func stop()
     /// Sends data to every connection that was answered with `.live`.
     func broadcast(_ data: Data)
@@ -35,17 +35,22 @@ final class WebStreamServer: StreamServing {
         self.largestRequest = largestRequest
     }
 
-    func start(port: Int, handler: @escaping (HTTPRequest) -> StreamReply, onFailure: @escaping (String) -> Void) {
+    func start(port: Int, handler: @escaping (HTTPRequest) -> StreamReply, onFailure: @escaping (Error?) -> Void) {
         queue.async { [weak self] in
-            guard let self, let port = NWEndpoint.Port(rawValue: UInt16(clamping: port)),
-                  let listener = try? NWListener(using: .tcp, on: port)
-            else {
-                onFailure("The port could not be opened")
+            guard let self, let port = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else {
+                onFailure(nil)
+                return
+            }
+            let listener: NWListener
+            do {
+                listener = try NWListener(using: .tcp, on: port)
+            } catch {
+                onFailure(error)
                 return
             }
             listener.stateUpdateHandler = { state in
                 if case .failed(let error) = state {
-                    onFailure(error.localizedDescription)
+                    onFailure(error)
                 }
             }
             listener.newConnectionHandler = { [weak self] connection in

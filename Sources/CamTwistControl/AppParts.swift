@@ -135,6 +135,7 @@ public struct SystemParts {
     let timers: OneShotScheduling
     let refreshInterval: TimeInterval
     let queue: WorkQueueing
+    let failures: FailureLogging
 
     public init(
         keyValueStore: KeyValueStore,
@@ -145,8 +146,10 @@ public struct SystemParts {
         scheduler: Scheduling,
         timers: OneShotScheduling,
         refreshInterval: TimeInterval,
-        queue: WorkQueueing
+        queue: WorkQueueing,
+        failures: FailureLogging
     ) {
+        self.failures = failures
         self.keyValueStore = keyValueStore
         self.windows = windows
         self.filing = filing

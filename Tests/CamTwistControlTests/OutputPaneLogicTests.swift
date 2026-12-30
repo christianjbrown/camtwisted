@@ -167,12 +167,19 @@ final class CameraInstallMachineTests: XCTestCase {
         XCTAssertEqual(machine.state, .installed, "the removal flag does not outlive its request")
     }
 
-    func testAFailureIsKeptAndEndsARemoval() {
+    func testAFailureIsToldPlainlyAndEndsARemoval() {
+        let log = FakeFailureLog()
+        let wording = FailureWording(failures: log)
+        let raw = NSError(domain: "OSSystemExtensionErrorDomain", code: 4)
         var machine = CameraInstallMachine()
         machine.beginRemove()
-        machine.failed("Refused")
-        XCTAssertEqual(machine.state, .failed("Refused"))
+        machine.failed(raw, wording: wording)
+        XCTAssertEqual(machine.state, .failed(CameraInstallMachine.removeFailure))
+        XCTAssertTrue(log.all.first?.contains("OSSystemExtensionErrorDomain") == true)
+        XCTAssertFalse(CameraInstallMachine.removeFailure.contains("OSSystemExtensionErrorDomain"))
         machine.beginInstall()
+        machine.failed(raw, wording: wording)
+        XCTAssertEqual(machine.state, .failed(CameraInstallMachine.installFailure))
         machine.finished(completed: true)
         XCTAssertEqual(machine.state, .installed)
     }

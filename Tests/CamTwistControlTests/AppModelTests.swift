@@ -97,7 +97,8 @@ final class Harness {
                 scheduler: scheduler,
                 timers: timers,
                 refreshInterval: Self.refreshInterval,
-                queue: ImmediateQueue()
+                queue: ImmediateQueue(),
+                failures: FakeFailureLog()
             )
         ))
     }

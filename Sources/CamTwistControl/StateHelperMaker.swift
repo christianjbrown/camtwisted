@@ -39,7 +39,8 @@ struct StateHelperMaker: StateHelperMaking {
             follower: follower(for: state, alsoFollowingScenes: [shortcuts, handovers]),
             sceneBook: SceneBook(state: state, transitions: transitions),
             setups: SetupDocuments(
-                state: state, filing: parts.system.filing, windows: parts.system.windows, coder: SetupDocumentCoder()
+                state: state, filing: parts.system.filing, windows: parts.system.windows, coder: SetupDocumentCoder(),
+                wording: FailureWording(failures: parts.system.failures)
             ),
             router: ActionRouter(handlers: [
                 SceneActionHandler(state: state),

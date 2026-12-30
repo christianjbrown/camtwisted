@@ -8,13 +8,13 @@ private final class FakeConnection: StreamConnecting {
     var target: RTMPTarget?
     var onReady: (() -> Void)?
     var onReceive: ((Data) -> Void)?
-    var onFailure: ((String) -> Void)?
+    var onFailure: ((Error?) -> Void)?
     var sent: [Data] = []
     var isClosed = false
 
     func open(
         to target: RTMPTarget, onReady: @escaping () -> Void, onReceive: @escaping (Data) -> Void,
-        onFailure: @escaping (String) -> Void
+        onFailure: @escaping (Error?) -> Void
     ) {
         self.target = target
         self.onReady = onReady
@@ -59,12 +59,18 @@ private func makeFrameBuffer(_ side: Int = 64) -> CVPixelBuffer {
     return buffer!
 }
 
+private struct RawLineError: Error {
+    static let detail = "POSIX 61 ECONNREFUSED"
+    let text = RawLineError.detail
+}
+
 final class RTMPOutputTests: XCTestCase {
     private var connections: [FakeConnection] = []
     private var encoders: [FakeFrameEncoder] = []
     private var soundEncoders: [FakeSoundEncoder] = []
     private var soundFormats: [SoundFormat] = []
     private var now = 10.0
+    private let failureLog = FakeFailureLog()
     private lazy var output = RTMPOutput(
         canvas: CGSize(width: 1280, height: 720), framesPerSecond: 30,
         makeConnection: { [unowned self] in
@@ -83,7 +89,8 @@ final class RTMPOutputTests: XCTestCase {
             self.soundFormats.append(format)
             return encoder
         },
-        clock: { [unowned self] in self.now }
+        clock: { [unowned self] in self.now },
+        failures: failureLog
     )
     private let settings = RTMPSettings(isOn: true, address: "rtmp://example.com/live", streamKey: "key")
 
@@ -268,10 +275,32 @@ final class RTMPOutputTests: XCTestCase {
 
     func testAFailureIsReportedAndStands() {
         output.apply(settings, withSound: false)
-        connections[0].onFailure?("Connection refused")
-        XCTAssertEqual(output.status, .failed("Connection refused"))
+        connections[0].onFailure?(RawLineError())
+        XCTAssertEqual(output.status, .failed(RTMPOutput.unreachable))
+        XCTAssertFalse(RTMPOutput.unreachable.contains(RawLineError.detail))
+        XCTAssertTrue(failureLog.all.first?.contains(RawLineError.detail) == true)
         connections[0].onReceive?(Data([3]))
-        XCTAssertEqual(output.status, .failed("Connection refused"), "later chatter does not hide it")
+        XCTAssertEqual(output.status, .failed(RTMPOutput.unreachable), "later chatter does not hide it")
+    }
+
+    func testTheServersOwnCodeIsLoggedOnceAndNotShown() {
+        goLive()
+        let refusal = serverCommand([
+            .string("onStatus"), .number(0), .null,
+            .object([
+                AMF0Property("level", .string("error")), AMF0Property("code", .string("NetStream.Publish.Denied")),
+            ]),
+        ])
+        connections[0].onReceive?(refusal)
+        connections[0].onReceive?(refusal)
+        XCTAssertEqual(output.status, .failed("The server refused the stream"))
+        XCTAssertEqual(failureLog.all, ["NetStream.Publish.Denied"])
+    }
+
+    func testALineClosedWithNoErrorSaysSo() {
+        output.apply(settings, withSound: false)
+        connections[0].onFailure?(nil)
+        XCTAssertEqual(output.status, .failed(RTMPOutput.closed))
     }
 
     func testSwitchingOffOrMovingClosesTheLineAndStartsAfresh() {
@@ -309,13 +338,14 @@ final class RTMPOutputTests: XCTestCase {
                 return encoder
             },
             makeSoundEncoder: { _ in FakeSoundEncoder() },
-            clock: { 0 }
+            clock: { 0 },
+            failures: failureLog
         )
         gone?.apply(settings, withSound: false)
         gone = nil
         connections[0].onReady?()
         connections[0].onReceive?(Data([3]))
-        connections[0].onFailure?("gone")
+        connections[0].onFailure?(nil)
         encoders[0].output(EncodedFrame(data: Data(), isKeyFrame: true, milliseconds: 0, parameterSets: nil))
         XCTAssertEqual(connections[0].sent, [])
     }
@@ -396,7 +426,8 @@ final class RTMPLiveTests: XCTestCase {
 
         let output = RTMPOutput(
             canvas: CGSize(width: 1280, height: 720), framesPerSecond: 30, chunkSize: Pacing.usual.streamChunkSize,
-            largestRead: Pacing.usual.streamLargestRead, queues: DispatchQueues(), clocks: .system
+            largestRead: Pacing.usual.streamLargestRead, queues: DispatchQueues(), clocks: .system,
+            failures: FakeFailureLog()
         )
         // Small, so the test is quick. The frames fed in are a different
         // size from the stream's, and are scaled to fit.
@@ -443,4 +474,10 @@ final class RTMPLiveTests: XCTestCase {
             XCTAssertTrue(codecs.contains("aac"), codecs)
         }
     }
+}
+
+/// Keeps what was logged, to be looked at.
+final class FakeFailureLog: FailureLogging, @unchecked Sendable {
+    var all: [String] = []
+    func log(_ failure: String) { all.append(failure) }
 }

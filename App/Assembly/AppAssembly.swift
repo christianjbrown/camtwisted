@@ -19,6 +19,8 @@ enum AppAssembly {
         let timers: RunLoopTimers
         /// The queue the model's own work is handed to.
         let work: WorkQueueing
+        /// Where the real reason for a failure goes.
+        let failures: FailureLogging
 
         var pacing: Pacing { configuration.tunables.pacing }
 
@@ -28,6 +30,7 @@ enum AppAssembly {
             clocks = .system
             timers = RunLoopTimers()
             work = DispatchWorkQueue()
+            failures = SystemFailureLog()
         }
     }
 
@@ -64,7 +67,7 @@ enum AppAssembly {
                     framesPerSecond: basics.pacing.thumbnailFramesPerSecond
                 )
             ),
-            outputs: outputs.parts(airPlay: airPlay, cast: cast),
+            outputs: outputs.parts(airPlay: airPlay, cast: cast, failures: basics.failures),
             sound: soundParts(basics, taps: taps, outputs: outputs),
             capture: outputs.captureParts(basics),
             control: ControlParts(
@@ -79,7 +82,8 @@ enum AppAssembly {
                 scheduler: TimerScheduler(),
                 timers: TimerScheduler(),
                 refreshInterval: configuration.tunables.refreshInterval,
-                queue: basics.work
+                queue: basics.work,
+                failures: basics.failures
             )
         ))
     }

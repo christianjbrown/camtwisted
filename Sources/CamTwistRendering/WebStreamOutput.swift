@@ -26,6 +26,8 @@ public final class WebStreamOutput: FrameSink, SoundSink {
         }
     }
 
+    static let portNotOpened = "The port could not be opened. Try another port"
+
     /// What an encoder is made from: the picture's size, how it is
     /// encoded, and what its sound is like when it has any.
     typealias EncoderPlan = (size: CGSize, encoding: StreamEncoding, sound: SoundFormat?)
@@ -46,6 +48,7 @@ public final class WebStreamOutput: FrameSink, SoundSink {
     /// starts without. A stream told to expect sound that never comes
     /// would never start at all.
     private let longestWaitForSound: TimeInterval
+    private let wording: FailureWording
 
     /// - Parameters:
     ///   - title: the name shown on the page that plays the stream.
@@ -55,9 +58,11 @@ public final class WebStreamOutput: FrameSink, SoundSink {
     ///   - largestRequest: the most bytes of a request the server reads at a time.
     ///   - queues: makes the queue the server listens on.
     ///   - clocks: what frames are timed and markers placed by.
+    ///   - failures: where the real reason for a failure goes.
     public convenience init(
         kind: WebStreamKind, title: String, canvas: CGSize, framesPerSecond: Int32,
-        piecesKept: Int, longestWaitForSound: TimeInterval, largestRequest: Int, queues: QueueMaking, clocks: Clocks
+        piecesKept: Int, longestWaitForSound: TimeInterval, largestRequest: Int, queues: QueueMaking, clocks: Clocks,
+        failures: FailureLogging
     ) {
         self.init(
             kind: kind, title: title, canvas: canvas, framesPerSecond: framesPerSecond,
@@ -66,7 +71,7 @@ public final class WebStreamOutput: FrameSink, SoundSink {
             ),
             makeEncoder: { SegmentedEncoder(size: $0.size, encoding: $0.encoding, sound: $0.sound, callbacks: $1) },
             clock: clocks.uptime, today: clocks.today,
-            piecesKept: piecesKept, longestWaitForSound: longestWaitForSound
+            piecesKept: piecesKept, longestWaitForSound: longestWaitForSound, failures: failures
         )
     }
 
@@ -75,7 +80,8 @@ public final class WebStreamOutput: FrameSink, SoundSink {
         makeEncoder: @escaping (EncoderPlan, SegmentCallbacks) -> SegmentEncoding,
         clock: @escaping () -> Double, today: @escaping () -> Date,
         piecesKept: Int = Pacing.usual.streamPiecesKept,
-        longestWaitForSound: TimeInterval = Pacing.usual.longestWaitForSound
+        longestWaitForSound: TimeInterval = Pacing.usual.longestWaitForSound,
+        failures: FailureLogging
     ) {
         self.kind = kind
         self.title = title
@@ -87,6 +93,7 @@ public final class WebStreamOutput: FrameSink, SoundSink {
         self.today = today
         self.piecesKept = piecesKept
         self.longestWaitForSound = longestWaitForSound
+        self.wording = FailureWording(failures: failures)
         self.state = Locked(State(piecesKept: piecesKept))
     }
 
@@ -232,7 +239,9 @@ public final class WebStreamOutput: FrameSink, SoundSink {
         server.broadcast(data)
     }
 
-    private func failed(_ message: String) {
+    /// The server could not listen on the port, or stopped.
+    private func failed(_ error: Error?) {
+        let message = error.map { wording.sentence(for: $0, otherwise: Self.portNotOpened) } ?? Self.portNotOpened
         state.update { $0.status = .failed(message) }
     }
 }

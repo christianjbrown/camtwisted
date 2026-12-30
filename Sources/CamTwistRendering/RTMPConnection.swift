@@ -5,12 +5,13 @@ import Network
 /// The line to an RTMP server.
 protocol StreamConnecting: AnyObject {
     /// Opens the line. `onReady` is called once it is up, `onReceive` with
-    /// whatever arrives, and `onFailure` when it fails or drops.
+    /// whatever arrives, and `onFailure` when it fails or drops, with the
+    /// error when there is one.
     func open(
         to target: RTMPTarget,
         onReady: @escaping () -> Void,
         onReceive: @escaping (Data) -> Void,
-        onFailure: @escaping (String) -> Void
+        onFailure: @escaping (Error?) -> Void
     )
     func send(_ data: Data)
     func close()
@@ -18,8 +19,6 @@ protocol StreamConnecting: AnyObject {
 
 /// A TCP connection, encrypted when the address asks for it.
 final class RTMPConnection: StreamConnecting {
-    private static let closedMessage = "The server closed the connection"
-
     /// The label of the queue the stream connection runs on.
     static let queueLabel = "output.rtmp.connection"
     private let queue: DispatchQueue
@@ -36,7 +35,7 @@ final class RTMPConnection: StreamConnecting {
         to target: RTMPTarget,
         onReady: @escaping () -> Void,
         onReceive: @escaping (Data) -> Void,
-        onFailure: @escaping (String) -> Void
+        onFailure: @escaping (Error?) -> Void
     ) {
         let port = NWEndpoint.Port(rawValue: UInt16(clamping: target.port)) ?? .init(integerLiteral: UInt16(RTMPTarget.defaultPort))
         let connection = NWConnection(
@@ -48,7 +47,7 @@ final class RTMPConnection: StreamConnecting {
                 onReady()
                 self?.receive(onReceive: onReceive, onFailure: onFailure)
             case .failed(let error), .waiting(let error):
-                onFailure(error.localizedDescription)
+                onFailure(error)
             default:
                 break
             }
@@ -67,13 +66,13 @@ final class RTMPConnection: StreamConnecting {
         connection = nil
     }
 
-    private func receive(onReceive: @escaping (Data) -> Void, onFailure: @escaping (String) -> Void) {
+    private func receive(onReceive: @escaping (Data) -> Void, onFailure: @escaping (Error?) -> Void) {
         connection?.receive(minimumIncompleteLength: 1, maximumLength: self.largestRead) { [weak self] data, _, isDone, error in
             if let data, !data.isEmpty {
                 onReceive(data)
             }
             if isDone || error != nil {
-                onFailure(error?.localizedDescription ?? Self.closedMessage)
+                onFailure(error)
                 return
             }
             self?.receive(onReceive: onReceive, onFailure: onFailure)

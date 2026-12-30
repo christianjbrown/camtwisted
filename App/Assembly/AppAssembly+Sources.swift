@@ -43,7 +43,7 @@ extension AppAssembly {
                 StreamSourceProvider(),
                 VNCSourceProvider(
                     passwords: passwords, retryDelay: pacing.remoteScreenRetryDelay,
-                    largestRead: pacing.remoteScreenLargestRead, queues: queues
+                    largestRead: pacing.remoteScreenLargestRead, queues: queues, failures: basics.failures
                 ),
                 microphones,
                 TelestratorSourceProvider(),

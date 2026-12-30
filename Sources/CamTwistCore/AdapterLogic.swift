@@ -68,11 +68,17 @@ public enum CastDeviceOrder {
 /// What a finished attempt to install or remove the virtual microphone says.
 public enum MicrophoneInstallOutcome {
     public static let cancelled = "It was not allowed, or was cancelled."
+    static let couldNotRun = "The microphone could not be changed. Restart your Mac, then try again."
     private static let success: Int32 = 0
 
     /// Nil when the script succeeded.
     public static func problem(exitStatus: Int32) -> String? {
         exitStatus == success ? nil : cancelled
+    }
+
+    /// What is said when the script could not be started at all.
+    public static func problem(couldNotRun error: Error, wording: FailureWording) -> String {
+        wording.sentence(for: error, otherwise: Self.couldNotRun)
     }
 }
 

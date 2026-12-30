@@ -104,7 +104,8 @@ final class RFBSessionTests: XCTestCase {
         XCTAssertEqual(refused.receive(Data([0]) + number(8, 4) + Data("Too m".utf8)), [], "the reason has not all arrived")
         XCTAssertEqual(refused.state, .connecting)
         _ = refused.receive(Data("any".utf8))
-        XCTAssertEqual(refused.state, .failed("Too many"))
+        XCTAssertEqual(refused.state, .failed("The server turned the connection down."))
+        XCTAssertEqual(refused.serverRefusal, "Too many")
 
         var unknown = RFBSession(password: "")
         _ = unknown.receive(Data("RFB 003.008\n".utf8) + Data([2, 30, 35]))
@@ -183,7 +184,8 @@ final class RFBSessionTests: XCTestCase {
         XCTAssertEqual(refused.receive(Data([0, 0, 0])), [])
         XCTAssertEqual(refused.state, .connecting)
         _ = refused.receive(Data([0, 2]) + Data("No".utf8))
-        XCTAssertEqual(refused.state, .failed("No"))
+        XCTAssertEqual(refused.state, .failed("The server turned the connection down."))
+        XCTAssertEqual(refused.serverRefusal, "No")
     }
 
     func testOtherMessagesArePassedOverAndNonsenseEndsIt() {

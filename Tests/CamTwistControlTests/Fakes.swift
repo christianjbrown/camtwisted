@@ -410,3 +410,9 @@ func sourceItem(_ spec: SourceSpec, enabled: Bool = true, pip: PictureInPictureS
 func numberControl(_ key: String, name: String, value: Double = 0.5) -> EffectParameter {
     EffectParameter(key: key, displayName: name, kind: .number, defaultValue: .number(value), range: nil)
 }
+
+/// Keeps what was logged, to be looked at.
+final class FakeFailureLog: FailureLogging, @unchecked Sendable {
+    var all: [String] = []
+    func log(_ failure: String) { all.append(failure) }
+}

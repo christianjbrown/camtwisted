@@ -35,11 +35,14 @@ final class CameraExtensionInstaller: NSObject, OSSystemExtensionRequestDelegate
     private var machine = CameraInstallMachine()
 
     private let requests: ExtensionRequestSubmitting
+    private let wording: FailureWording
 
     /// - Parameters:
     ///   - extensionIdentifier: the extension's bundle identifier, as the build says.
     ///   - requests: where requests to install and remove it go.
-    init(extensionIdentifier: String, requests: ExtensionRequestSubmitting) {
+    ///   - wording: what a failure is told as.
+    init(extensionIdentifier: String, requests: ExtensionRequestSubmitting, wording: FailureWording) {
+        self.wording = wording
         self.extensionIdentifier = extensionIdentifier
         self.requests = requests
         super.init()
@@ -98,7 +101,7 @@ final class CameraExtensionInstaller: NSObject, OSSystemExtensionRequestDelegate
     }
 
     func request(_ request: OSSystemExtensionRequest, didFailWithError error: Error) {
-        apply { $0.failed(error.localizedDescription) }
+        apply { $0.failed(error, wording: wording) }
     }
 }
 

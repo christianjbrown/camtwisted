@@ -50,8 +50,12 @@ final class SystemMicrophoneInstaller: MicrophoneInstalling {
     private let files: FileChecking
     private let commands: CommandRunning
     private let queue: WorkQueueing
+    private let wording: FailureWording
 
-    init(resources: URL?, files: FileChecking, commands: CommandRunning, queue: WorkQueueing) {
+    init(
+        resources: URL?, files: FileChecking, commands: CommandRunning, queue: WorkQueueing, wording: FailureWording
+    ) {
+        self.wording = wording
         self.resources = resources
         self.files = files
         self.commands = commands
@@ -73,6 +77,7 @@ final class SystemMicrophoneInstaller: MicrophoneInstalling {
 
     private func run(_ command: String, _ completion: @escaping (String?) -> Void) {
         let commands = commands
+        let wording = wording
         queue.background {
             do {
                 let status = try commands.run(
@@ -81,7 +86,7 @@ final class SystemMicrophoneInstaller: MicrophoneInstalling {
                 )
                 completion(MicrophoneInstallOutcome.problem(exitStatus: status))
             } catch {
-                completion(error.localizedDescription)
+                completion(MicrophoneInstallOutcome.problem(couldNotRun: error, wording: wording))
             }
         }
     }
@@ -94,7 +99,7 @@ final class SystemMicrophoneInstaller: MicrophoneInstalling {
 final class AddOnMicrophoneInstaller: MicrophoneInstalling {
     /// Info.plist key holding the add-on's address, which comes from build configuration.
     static let addressInfoKey = "MicrophoneAddOnURL"
-    private static let noAddress = "This build does not say where to get the microphone."
+    private static let noAddress = "The microphone could not be added from here. Download CamTwisted from its website to get it."
     private static let removeElsewhere = "Remove it with the add-on's own uninstaller."
 
     /// Where the add-on is to be had, as the build says.
